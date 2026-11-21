@@ -1,10 +1,13 @@
-from langchain_text_splitters import RecursiveCharacterTextSplitter, Language
+from langchain_text_splitters import (
+    RecursiveCharacterTextSplitter,
+    Language
+    )
 from langchain_core.documents import Document
 from .models import MinimalSource
 
 
 class DocumentChunker:
-
+    """Chunks documents based on their types"""
     def __init__(self, chunk_size: int = 2000, chunk_overlap: int =50) -> None:
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
@@ -14,7 +17,7 @@ class DocumentChunker:
                              )
 
     def chunk_python(self, document: Document) -> list[MinimalSource]:
-
+        """Chunk python files"""
         lst_chunk = []
 
         test_splitter = RecursiveCharacterTextSplitter.from_language(
@@ -37,7 +40,7 @@ class DocumentChunker:
         return lst_chunk
 
     def chunk_text(self, document: Document) -> list[MinimalSource]:
-
+        """Chunk .txt and .md files"""
         lst_chunk = []
 
         text_splitter = RecursiveCharacterTextSplitter(
@@ -59,7 +62,7 @@ class DocumentChunker:
         return lst_chunk
 
     def split_docs(self, documents: list[Document]) -> list[MinimalSource]:
-
+        """A trie of types of files"""
         all_chunks = []
 
         for doc in documents:

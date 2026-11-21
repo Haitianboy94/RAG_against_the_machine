@@ -18,40 +18,49 @@ class MinimalSource(BaseModel):
 
     @model_validator(mode="after")
     def content_len(self) -> Self:
-        if len(self.content) != self.last_character_index - self.first_character_index:
+        if (len(self.content) !=
+            self.last_character_index - self.first_character_index):
             raise ValueError("Content length doesn't match")
         return self
 
 
 class UnansweredQuestion(BaseModel):
+    """represent an unanswered question"""
     question_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     question: str
 
 
 class AnsweredQuestion(UnansweredQuestion):
+    """represent an answered question"""
     sources: List[MinimalSource]
     answer: str
 
 
 class RagDataset(BaseModel):
+    """The RagDataset model represents a dataset of RAG questions"""
     rag_questions: List[AnsweredQuestion | UnansweredQuestion]
 
 
 class MinimalSearchResults(BaseModel):
+    """The MinimalSearchResults models represent the search results"""
     question_id: str
     question: str
     retrieved_sources: List[MinimalSource]
 
 
 class MinimalAnswer(MinimalSearchResults):
+    """The MinimalAnswer models represent an answer"""
     answer: str
 
 
 class StudentSearchResults(BaseModel):
+    """The StudentSearchResults models represent search results"""
     search_results: List[MinimalSearchResults]
     k: int
 
 
 class StudentSearchResultsAndAnswer(BaseModel):
+    """The StudentSearchResultsAndAnswer models
+    represent search results with answers"""
     search_results: List[MinimalAnswer]
     k: int
