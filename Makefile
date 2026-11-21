@@ -1,6 +1,17 @@
-.PHONY: install run debug clean lint lint-strict
+.PHONY: install run debug clean lint lint-strict unzip
 
-install:
+ZIP_FILES := $(wildcard *.zip)
+
+unzip:
+	@set -e; for file in $(ZIP_FILES); do \
+		name=$$(basename "$$file" .zip); \
+		echo "Extracting $$file into $$name/ ..."; \
+		mkdir -p "$$name"; \
+		unzip -o "$$file" -d "$$name"; \
+	done
+	@echo "All ZIP files extracted successfully!"
+
+install: unzip
 	uv sync
 
 run:
@@ -13,6 +24,8 @@ clean:
 	find . -type d -name "__pycache__" -exec rm -rf {} +
 	rm -rf .mypy_cache
 	rm -rf .venv
+	rm -rf data/processed/*
+	rm -rf data/output/*
 
 lint:
 	flake8 --exclude=.venv .
