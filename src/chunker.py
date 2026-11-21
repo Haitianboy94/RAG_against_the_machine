@@ -1,6 +1,6 @@
 from langchain_text_splitters import RecursiveCharacterTextSplitter, Language
 from langchain_core.documents import Document
-from .chunk_data import Chunk
+from .models import MinimalSource
 
 
 class DocumentChunker:
@@ -13,7 +13,7 @@ class DocumentChunker:
                              "be smaller then chunk size"
                              )
 
-    def chunk_python(self, document: Document) -> list[Chunk]:
+    def chunk_python(self, document: Document) -> list[MinimalSource]:
 
         lst_chunk = []
 
@@ -26,7 +26,7 @@ class DocumentChunker:
 
         chunks = test_splitter.split_documents([document])
         for ck in chunks:
-            chunk = Chunk(
+            chunk = MinimalSource(
                 first_character_index=ck.metadata["start_index"],
                 last_character_index=ck.metadata["start_index"] + len(ck.page_content),
                 file_path=ck.metadata["source"],
@@ -36,7 +36,7 @@ class DocumentChunker:
 
         return lst_chunk
 
-    def chunk_text(self, document: Document) -> list[Chunk]:
+    def chunk_text(self, document: Document) -> list[MinimalSource]:
 
         lst_chunk = []
 
@@ -48,7 +48,7 @@ class DocumentChunker:
         chunks = text_splitter.split_documents([document])
 
         for ck in chunks:
-            chunk = Chunk(
+            chunk = MinimalSource(
                 first_character_index=ck.metadata["start_index"],
                 last_character_index=ck.metadata["start_index"] + len(ck.page_content),
                 file_path=ck.metadata["source"],
@@ -58,7 +58,7 @@ class DocumentChunker:
 
         return lst_chunk
 
-    def split_docs(self, documents: list[Document]) -> list[Chunk]:
+    def split_docs(self, documents: list[Document]) -> list[MinimalSource]:
 
         all_chunks = []
 
