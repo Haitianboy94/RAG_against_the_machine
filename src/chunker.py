@@ -8,7 +8,9 @@ from .models import MinimalSource
 
 class DocumentChunker:
     """Chunks documents based on their types"""
-    def __init__(self, chunk_size: int = 2000, chunk_overlap: int =50) -> None:
+    def __init__(self, chunk_size: int = 2000,
+                 chunk_overlap: int = 50) -> None:
+
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
         if not (0 <= chunk_overlap < chunk_size <= 2000):
@@ -31,7 +33,8 @@ class DocumentChunker:
         for ck in chunks:
             chunk = MinimalSource(
                 first_character_index=ck.metadata["start_index"],
-                last_character_index=ck.metadata["start_index"] + len(ck.page_content),
+                last_character_index=ck.metadata["start_index"] +
+                len(ck.page_content),
                 file_path=ck.metadata["source"],
                 content=ck.page_content
             )
@@ -53,7 +56,8 @@ class DocumentChunker:
         for ck in chunks:
             chunk = MinimalSource(
                 first_character_index=ck.metadata["start_index"],
-                last_character_index=ck.metadata["start_index"] + len(ck.page_content),
+                last_character_index=ck.metadata["start_index"] +
+                len(ck.page_content),
                 file_path=ck.metadata["source"],
                 content=ck.page_content
             )
