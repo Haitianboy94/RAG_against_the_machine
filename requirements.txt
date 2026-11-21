@@ -1,9 +1,1 @@
-fire
-mypy
-langchain
-langchain-community
-langchain_text_splitters
-langchain_openai
-langchain_chroma
-langchain-ollama
-dotenv
+langchain_core
