@@ -1,29 +1,15 @@
 from langchain_core.documents import Document
 from .chunker import DocumentChunker
+from .document_loader import DocumentsLoader
 
 
 def main():
-    # 1. Create a test document
-    documents = [
-                Document(
-                    page_content="def hello():\n    print('Hello')",
-                    metadata={"source": "example.py"}
-                ),
-                Document(
-                    page_content="# Introduction\nThis is Markdown.",
-                    metadata={"source": "README.md"}
-                ),
-                Document(
-                    page_content="This is a plain text document.",
-                    metadata={"source": "notes.txt"}
-                )
-            ]
 
-    # 2. Initialize the chunker
-    doc_chunk = DocumentChunker(100, 10)
+    loader = DocumentsLoader("testo")
+    documents = loader.load_documents()
 
-    # 3. Split the document
-    chunks = doc_chunk.split_docs(documents)
+    chunker = DocumentChunker()
+    chunks = chunker.split_docs(documents)
 
     # 4. Display and verify each chunk
     for chunk in chunks:
@@ -42,7 +28,7 @@ def main():
         )
 
         assert original_doc.page_content[start:end] == chunk.content
-        assert len(chunk.content) <= 100
+        assert len(chunk.content) <= chunker.chunk_size
 
         print("Validation: PASSED")
         print("-" * 40)

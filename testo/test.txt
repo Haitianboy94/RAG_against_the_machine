@@ -1,0 +1,10 @@
+5. What you're learning
+This is an important distinction in Python:
+- Document → One document.
+- list[Document] → Multiple documents.
+- chunk_python(document) → Processes one Python document.
+- chunk_text(document) → Processes one Markdown/text document.
+- split_docs(documents) → Processes multiple documents and selects the correct strategy.
+Your DocumentChunker design is good. The problem is in how you're calling it from main(), not in the chunking logic.
+
+Run uv run python -m src again with these two corrections.

@@ -6,7 +6,6 @@ from langchain_core.documents import Document
 class DocumentsLoader:
     def __init__(self, doc_path: str) -> None:
         """This class is to load a Directory"""
-
         self.doc_path = doc_path
         if not (os.path.isdir(doc_path)):
             raise FileNotFoundError("This Directory doesn't exist")
