@@ -1,6 +1,9 @@
 import os
 from langchain_community.document_loaders import TextLoader, DirectoryLoader
 from langchain_core.documents import Document
+from pathlib import Path
+import json
+from .models import UnansweredQuestion
 
 
 class DocumentsLoader:
@@ -26,3 +29,30 @@ class DocumentsLoader:
         for docs in self.load_documents():
             file_path.append(docs.metadata["source"])
         return file_path
+
+
+class DataSetLoader:
+    """This class loads questiona and parse the .jsons """
+    def __init__(self, dataset_path: str | Path) -> None:
+        self.dataset_path = Path(dataset_path)
+
+        if not self.dataset_path.is_dir():
+            raise FileNotFoundError(f"{self.dataset_path}"
+                                    "not exist in your work environment"
+                                    )
+
+    def load_dataset(self) -> list[UnansweredQuestion]:
+        lst_questions: list[UnansweredQuestion] = []
+
+        for pth in self.dataset_path.glob("*.json"):
+            with open(pth, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                for item in data["rag_questions"]:
+                    lst_questions.append(UnansweredQuestion(
+                        question_id=item["question_id"],
+                        question=item["question"]
+                        )
+                    )
+        if not any(lst_questions):
+            raise ValueError("No questions has been found")
+        return lst_questions

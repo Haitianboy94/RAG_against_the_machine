@@ -1,9 +1,5 @@
 from .models import MinimalSource
 from rank_bm25 import BM25Okapi
-from pathlib import Path
-import json
-
-_DATA_QUERY_PATH = Path("/datasets_public/public/UnansweredQuestions")
 
 
 class BM25Retriever:
@@ -33,20 +29,21 @@ class BM25Retriever:
         query: str,
         top_k: int = 5
     ) -> list[MinimalSource]:
-        if not (any(self.build_index())):
-            raise ValueError("BM25 index doesn't exist")
-        
-        for path in _DATA_QUERY_PATH.glob("*json"):
-            with open(path, "r", encoding="utf-8") as ph:
-                raw_json = json.load(ph)
-                query += raw_json["question"]
-                
-        if not (any(query)):
-            raise ValueError("No question has found")
-        tokenized_query = []
-        for quer in query:
-            tok = quer.lower().split()
-            tokenized_query.append(tok)
-            
-                
 
+        result: list[MinimalSource] = []
+
+        if self.bm25 is None:
+            raise ValueError("No tokens has been found")
+
+        if not query.strip():
+            raise ValueError("Query cannot be empty")
+
+        if top_k <= 0:
+            raise ValueError("The top_k have to be greater then 0")
+
+        tokenized_query = self.tokenize(query)
+        scores = self.bm25.get_scores(tokenized_query)
+        ranked_indices = scores.argsort()[::-1][:top_k]
+        for index in ranked_indices:
+            result.append(self.sources[index])
+        return result
