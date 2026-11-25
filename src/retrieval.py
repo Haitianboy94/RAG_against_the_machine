@@ -3,7 +3,7 @@ from rank_bm25 import BM25Okapi
 
 
 class BM25Retriever:
-
+    """A small search engine, """
     def __init__(self) -> None:
         self.sources: list[MinimalSource] = []
         self.bm25: BM25Okapi | None = None
@@ -33,7 +33,7 @@ class BM25Retriever:
         result: list[MinimalSource] = []
 
         if self.bm25 is None:
-            raise ValueError("No tokens has been found")
+            raise ValueError("BM25 index has not been built")
 
         if not query.strip():
             raise ValueError("Query cannot be empty")

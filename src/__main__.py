@@ -2,7 +2,8 @@ from langchain_core.documents import Document
 from .chunker import DocumentChunker
 from .document_loader import DocumentsLoader, DataSetLoader
 from .retrieval import BM25Retriever
-from .models import MinimalSource, UnansweredQuestion
+from .models import MinimalSource, UnansweredQuestion, MinimalSearchResults, StudentSearchResults
+from .batch_retriever import BatchRetriever
 
 
 # def main():
@@ -97,23 +98,67 @@ from .models import MinimalSource, UnansweredQuestion
 #     main()
 
 def main() -> None:
-    loader = DataSetLoader("datasets_public/public/UnansweredQuestions")
-    questions = loader.load_dataset()
+    # Load and chunk documents
+    loader = DocumentsLoader("vllm-0.10.1")
+    documents = loader.load_documents()
 
-    assert len(questions) > 0
+    chunker = DocumentChunker()
+    chunks = chunker.split_docs(documents)
 
-    for question in questions:
-        assert isinstance(question, UnansweredQuestion)
-        assert question.question_id.strip()
-        assert question.question.strip()
+    # Build BM25 index
+    retriever = BM25Retriever()
+    retriever.build_index(chunks)
+
+    # Load questions
+    dataset = DataSetLoader(
+        "datasets_public/public/UnansweredQuestions"
+    )
+    questions = dataset.load_dataset()
+
+    # Create batch retriever
+    batch = BatchRetriever(retriever)
+
+    # Retrieve sources for one question
+    question = questions[0]
+    result = batch.retrieve_question(question, top_k=5)
+
+    # Validate result
+    assert isinstance(result, MinimalSearchResults)
+    assert result.question_id == question.question_id
+    assert result.question == question.question
+    assert len(result.retrieved_sources) == 5
+
+    # Display results
+    print("Question ID:", result.question_id)
+    print("Question:", result.question)
+
+    for index, source in enumerate(result.retrieved_sources, start=1):
+        print(f"\nSource {index}")
+        print("File:", source.file_path)
+        print("Start:", source.first_character_index)
+        print("End:", source.last_character_index)
+        print("Content:", source.content[:300])
+
+    batch = BatchRetriever(retriever)
+
+    result = batch.retrieve_all(questions, top_k=5)
+
+    assert isinstance(result, StudentSearchResults)
+    assert result.k == 5
+    assert len(result.search_results) == len(questions)
+
+    for question, search_result in zip(questions, result.search_results):
+        assert isinstance(search_result, MinimalSearchResults)
+        assert search_result.question_id == question.question_id
+        assert search_result.question == question.question
+        assert len(search_result.retrieved_sources) == min(5, len(chunks))
 
     print("Total questions:", len(questions))
+    print("Total results:", len(result.search_results))
+    print("Top K:", result.k)
+    print("BatchRetriever test: PASSED")
 
-    for question in questions[:5]:
-        print("\nID:", question.question_id)
-        print("Question:", question.question)
-
-    print("\nDatasetLoader test: PASSED")
+    print("\nSingle question retrieval test: PASSED")
 
 
 if __name__ == "__main__":

@@ -75,5 +75,3 @@ class DocumentChunker:
             elif doc.metadata["source"].endswith((".md", ".txt")):
                 all_chunks.extend(self.chunk_text(doc))
         return all_chunks
-
-
