@@ -10,7 +10,8 @@ class RetrievalEvaluator:
     """Evaluate retrieval accuracy using IoU and Recall@K."""
 
     def __init__(self, iou_threshold: float = 0.05) -> None:
-        ...
+        if not (iou_threshold >= 0 and iou_threshold <= 1):
+            raise ValueError("IoU most be between 0 and 1")
 
     def calculate_iou(
         self,
