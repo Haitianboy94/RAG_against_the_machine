@@ -3,7 +3,7 @@ from langchain_community.document_loaders import TextLoader, DirectoryLoader
 from langchain_core.documents import Document
 from pathlib import Path
 import json
-from .models import UnansweredQuestion
+from .models import UnansweredQuestion, AnsweredQuestion
 
 
 class DocumentsLoader:
@@ -56,3 +56,15 @@ class DataSetLoader:
         if not any(lst_questions):
             raise ValueError("No questions has been found")
         return lst_questions
+
+    def load_answered_dataset(self) -> list[AnsweredQuestion]:
+        """Load and validate answered questions and their reference sources."""
+        lst_answer: list[AnsweredQuestion] = []
+
+        for path in self.dataset_path.glob("*.json"):
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                for item in data["rag_questions"]:
+                    lst_answer.append(AnsweredQuestion.model_validate(item))
+
+        return lst_answer

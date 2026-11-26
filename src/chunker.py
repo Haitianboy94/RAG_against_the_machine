@@ -3,7 +3,7 @@ from langchain_text_splitters import (
     Language
     )
 from langchain_core.documents import Document
-from .models import MinimalSource
+from .models import Chunk
 
 
 class DocumentChunker:
@@ -18,9 +18,9 @@ class DocumentChunker:
                              "be smaller then chunk size"
                              )
 
-    def chunk_python(self, document: Document) -> list[MinimalSource]:
+    def chunk_python(self, document: Document) -> list[Chunk]:
         """Chunk python files"""
-        lst_chunk = []
+        lst_chunk: list[Chunk] = []
 
         test_splitter = RecursiveCharacterTextSplitter.from_language(
             language=Language.PYTHON,
@@ -31,7 +31,7 @@ class DocumentChunker:
 
         chunks = test_splitter.split_documents([document])
         for ck in chunks:
-            chunk = MinimalSource(
+            chunk = Chunk(
                 first_character_index=ck.metadata["start_index"],
                 last_character_index=ck.metadata["start_index"] +
                 len(ck.page_content),
@@ -42,7 +42,7 @@ class DocumentChunker:
 
         return lst_chunk
 
-    def chunk_text(self, document: Document) -> list[MinimalSource]:
+    def chunk_text(self, document: Document) -> list[Chunk]:
         """Chunk .txt and .md files"""
         lst_chunk = []
 
@@ -54,7 +54,7 @@ class DocumentChunker:
         chunks = text_splitter.split_documents([document])
 
         for ck in chunks:
-            chunk = MinimalSource(
+            chunk = Chunk(
                 first_character_index=ck.metadata["start_index"],
                 last_character_index=ck.metadata["start_index"] +
                 len(ck.page_content),
@@ -65,7 +65,7 @@ class DocumentChunker:
 
         return lst_chunk
 
-    def split_docs(self, documents: list[Document]) -> list[MinimalSource]:
+    def split_docs(self, documents: list[Document]) -> list[Chunk]:
         """A trie of types of files"""
         all_chunks = []
 

@@ -1,18 +1,23 @@
-from .models import MinimalSource
+from .models import Chunk
 from rank_bm25 import BM25Okapi
 
 
 class BM25Retriever:
-    """A small search engine, """
+    """Index and retrieve relevant document chunks using the BM25
+    ranking algorithm.
+
+    The retriever tokenizes document content, builds a searchable
+    index, and ranks chunks according to their relevance to a query.
+    """
     def __init__(self) -> None:
-        self.sources: list[MinimalSource] = []
+        self.sources: list[Chunk] = []
         self.bm25: BM25Okapi | None = None
 
     def tokenize(self, text: str) -> list[str]:
         tokens = text.lower().split()
         return tokens
 
-    def build_index(self, sources: list[MinimalSource]) -> None:
+    def build_index(self, sources: list[Chunk]) -> None:
         if not sources:
             raise ValueError("At least one source document is required")
         tokenized_corpus: list[list[str]] = []
@@ -28,9 +33,9 @@ class BM25Retriever:
         self,
         query: str,
         top_k: int = 5
-    ) -> list[MinimalSource]:
+    ) -> list[Chunk]:
 
-        result: list[MinimalSource] = []
+        result: list[Chunk] = []
 
         if self.bm25 is None:
             raise ValueError("BM25 index has not been built")

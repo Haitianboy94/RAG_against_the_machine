@@ -1,7 +1,7 @@
 from .retrieval import BM25Retriever
 from .models import (
     UnansweredQuestion, MinimalSearchResults,
-    StudentSearchResults
+    StudentSearchResults, Chunk, MinimalSource
     )
 from tqdm import tqdm
 
@@ -20,11 +20,17 @@ class BatchRetriever:
         top_k: int = 5
     ) -> MinimalSearchResults:
         """Retrieve relevant sources for a single question."""
+
+        mini_source_chunk: list[MinimalSource] = []
+
         retrieved_src = self.retriever.search(question.question, top_k)
+        for chunk in retrieved_src:
+            mini_source_chunk.append(self._to_minimal_source(chunk))
+
         mini_search = MinimalSearchResults(
             question_id=question.question_id,
             question=question.question,
-            retrieved_sources=retrieved_src
+            retrieved_sources=mini_source_chunk
         )
         return mini_search
 
@@ -48,3 +54,13 @@ class BatchRetriever:
             k=top_k
         )
         return student_result
+
+    def _to_minimal_source(self, chunk: Chunk) -> MinimalSource:
+        """Convert a document chunk into a source location."""
+
+        mini_source: MinimalSource = MinimalSource(
+            file_path=chunk.file_path,
+            first_character_index=chunk.first_character_index,
+            last_character_index=chunk.last_character_index
+        )
+        return mini_source

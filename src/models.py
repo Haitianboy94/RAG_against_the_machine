@@ -8,13 +8,17 @@ class MinimalSource(BaseModel):
     first_character_index: int = Field(ge=0)
     last_character_index: int = Field(ge=0)
     file_path: str = Field(min_length=1)
-    content: str = Field(min_length=1, max_length=2000)
 
     @model_validator(mode="after")
     def last_after_first(self) -> Self:
         if self.last_character_index <= self.first_character_index:
             raise ValueError("last must be after first")
         return self
+
+
+class Chunk(MinimalSource):
+    """Represent a document chunk with its original content."""
+    content: str = Field(min_length=1, max_length=2000)
 
     @model_validator(mode="after")
     def content_len(self) -> Self:

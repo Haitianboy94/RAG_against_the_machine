@@ -1,13 +1,12 @@
 .PHONY: install run debug clean lint lint-strict unzip
 
-ZIP_FILES := $(wildcard *.zip)
+RAW_DIR := data/raw
+ZIP_FILES := $(wildcard $(RAW_DIR)/*.zip)
 
 unzip:
 	@set -e; for file in $(ZIP_FILES); do \
-		name=$$(basename "$$file" .zip); \
-		echo "Extracting $$file into $$name/ ..."; \
-		mkdir -p "$$name"; \
-		unzip -o "$$file" -d "$$name"; \
+		echo "Extracting $$file into $(RAW_DIR)/ ..."; \
+		unzip -o "$$file" -d "$(RAW_DIR)"; \
 	done
 	@echo "All ZIP files extracted successfully!"
 
@@ -26,6 +25,7 @@ clean:
 	rm -rf .venv
 	rm -rf data/processed/*
 	rm -rf data/output/*
+	rm -rf data/raw/vllm-0.10.1
 
 lint:
 	flake8 --exclude=.venv .
