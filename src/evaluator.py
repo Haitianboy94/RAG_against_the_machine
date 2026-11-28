@@ -37,7 +37,9 @@ class RetrievalEvaluator:
         expected: MinimalSource,
         retrieved: MinimalSource
     ) -> bool:
-        ...
+        
+        if expected.file_path == retrieved.file_path:
+            return True
         
 
     def recall_at_k(
