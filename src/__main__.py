@@ -1,10 +1,10 @@
-from langchain_core.documents import Document
-from .chunker import DocumentChunker
-from .document_loader import DocumentsLoader, DataSetLoader
-from .retrieval import BM25Retriever
-from .models import MinimalSource, UnansweredQuestion, MinimalSearchResults, StudentSearchResults, AnsweredQuestion
-from .batch_retriever import BatchRetriever
-from .export_results import ResultsExporter
+# from langchain_core.documents import Document
+# from .chunker import DocumentChunker
+# from .document_loader import DocumentsLoader, DataSetLoader
+# from .retrieval import BM25Retriever
+# from .models import MinimalSource, UnansweredQuestion, MinimalSearchResults, StudentSearchResults, AnsweredQuestion
+# from .batch_retriever import BatchRetriever
+# from .export_results import ResultsExporter
 
 
 # def main():
@@ -98,7 +98,7 @@ from .export_results import ResultsExporter
 # if __name__ == "__main__":
 #     main()
 
-def main() -> None:
+# def main() -> None:
     # Load and chunk documents
     # loader = DocumentsLoader("data/raw/vllm-0.10.1")
     # documents = loader.load_documents()
@@ -211,31 +211,76 @@ def main() -> None:
     #         )
 
     # print("Source location validation: PASSED")
-    loader = DataSetLoader(
-        "datasets_public/public/AnsweredQuestions"
+#     loader = DataSetLoader(
+#         "datasets_public/public/AnsweredQuestions"
+#     )
+
+#     questions = loader.load_answered_dataset()
+
+#     assert questions
+
+#     for question in questions:
+#         assert isinstance(question, AnsweredQuestion)
+#         assert question.question_id
+#         assert question.question
+#         assert question.answer
+#         assert question.sources
+
+#         for source in question.sources:
+#             assert isinstance(source, MinimalSource)
+#             assert not hasattr(source, "content")
+
+#     print("Total answered questions:", len(questions))
+#     print("Question:", questions[0].question)
+#     print("Answer:", questions[0].answer)
+#     print("Sources:", questions[0].sources)
+
+#     print("Answered dataset test: PASSED")
+
+
+# if __name__ == "__main__":
+#     main()
+
+from .evaluator import RetrievalEvaluator
+from .models import MinimalSource
+from math import isclose
+
+
+def main() -> None:
+    evaluator = RetrievalEvaluator()
+
+    expected = MinimalSource(
+        file_path="tisto.py",
+        first_character_index=0,
+        last_character_index=100
     )
 
-    questions = loader.load_answered_dataset()
+    test_cases = [
+        (0, 100, 1.0),
+        (50, 150, 1 / 3),
+        (25, 75, 0.5),
+        (100, 200, 0.0),
+        (200, 300, 0.0),
+        (0, 200, 0.5),
+        (0, 50, 0.5),
+        (99, 200, 0.005)
+    ]
 
-    assert questions
+    for start, end, expected_iou in test_cases:
+        retrieved = MinimalSource(
+            file_path="test.py",
+            first_character_index=start,
+            last_character_index=end
+        )
 
-    for question in questions:
-        assert isinstance(question, AnsweredQuestion)
-        assert question.question_id
-        assert question.question
-        assert question.answer
-        assert question.sources
+        result = evaluator.calculate_iou(expected, retrieved)
 
-        for source in question.sources:
-            assert isinstance(source, MinimalSource)
-            assert not hasattr(source, "content")
+        print(f"Range: {start}-{end} | IoU: {result:.4f}")
 
-    print("Total answered questions:", len(questions))
-    print("Question:", questions[0].question)
-    print("Answer:", questions[0].answer)
-    print("Sources:", questions[0].sources)
+        assert isclose(result, expected_iou)
+        assert 0 <= result <= 1
 
-    print("Answered dataset test: PASSED")
+    print("IoU calculation test: PASSED")
 
 
 if __name__ == "__main__":

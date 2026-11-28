@@ -19,11 +19,13 @@ class RetrievalEvaluator:
         expected: MinimalSource,
         retrieved: MinimalSource
     ) -> float:
-        
-        i = max(0, min(expected.last_character_index - retrieved.last_character_index)
-                - max(expected.first_character_index - retrieved.last_character_index)
+
+        i = max(0, min(expected.last_character_index,
+                       retrieved.last_character_index)
+                - max(expected.first_character_index,
+                      retrieved.first_character_index)
                 )
-        
+
         l1 = expected.last_character_index - expected.first_character_index
         l2 = retrieved.last_character_index - retrieved.first_character_index
         u = l1 + l2 - i
