@@ -10,7 +10,8 @@ class RetrievalEvaluator:
     """Evaluate retrieval accuracy using IoU and Recall@K."""
 
     def __init__(self, iou_threshold: float = 0.05) -> None:
-        if not (iou_threshold >= 0 and iou_threshold <= 1):
+        self.iou_threshold = iou_threshold
+        if not (self.iou_threshold >= 0 and self.iou_threshold <= 1):
             raise ValueError("IoU most be between 0 and 1")
 
     def calculate_iou(
@@ -18,7 +19,16 @@ class RetrievalEvaluator:
         expected: MinimalSource,
         retrieved: MinimalSource
     ) -> float:
-        ...
+        
+        i = max(0, min(expected.last_character_index - retrieved.last_character_index)
+                - max(expected.first_character_index - retrieved.last_character_index)
+                )
+        
+        l1 = expected.last_character_index - expected.first_character_index
+        l2 = retrieved.last_character_index - retrieved.first_character_index
+        u = l1 + l2 - i
+        IoU = i / u
+        return IoU
 
     def is_matching_source(
         self,
@@ -26,6 +36,7 @@ class RetrievalEvaluator:
         retrieved: MinimalSource
     ) -> bool:
         ...
+        
 
     def recall_at_k(
         self,
