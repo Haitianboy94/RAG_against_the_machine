@@ -242,45 +242,74 @@
 #     main()
 
 from .evaluator import RetrievalEvaluator
-from .models import MinimalSource
+from .models import (
+    MinimalSource,
+    AnsweredQuestion,
+    MinimalSearchResults
+)
 from math import isclose
 
 
 def main() -> None:
     evaluator = RetrievalEvaluator()
 
-    expected = MinimalSource(
-        file_path="tisto.py",
+    source1 = MinimalSource(
+        file_path="config.py",
         first_character_index=0,
         last_character_index=100
     )
 
+    source2 = MinimalSource(
+        file_path="model.py",
+        first_character_index=100,
+        last_character_index=200
+    )
+
+    source3 = MinimalSource(
+        file_path="engine.py",
+        first_character_index=200,
+        last_character_index=300
+    )
+
+    expected = AnsweredQuestion(
+        question_id="test-001",
+        question="How does the engine work?",
+        answer="Test answer",
+        sources=[source1, source2, source3]
+    )
+
+    retrieved = MinimalSearchResults(
+        question_id="test-001",
+        question=expected.question,
+        retrieved_sources=[source1, source1, source3]
+    )
+
     test_cases = [
-        (0, 100, 1.0),
-        (50, 150, 1 / 3),
-        (25, 75, 0.5),
-        (100, 200, 0.0),
-        (200, 300, 0.0),
-        (0, 200, 0.5),
-        (0, 50, 0.5),
-        (99, 200, 0.005)
+        (1, 1 / 3),
+        (2, 1 / 3),
+        (3, 2 / 3),
+        (5, 2 / 3)
     ]
 
-    for start, end, expected_iou in test_cases:
-        retrieved = MinimalSource(
-            file_path="test.py",
-            first_character_index=start,
-            last_character_index=end
+    for k, expected_recall in test_cases:
+        recall = evaluator.recall_at_k(
+            expected, retrieved, k
         )
 
-        result = evaluator.calculate_iou(expected, retrieved)
+        print(f"Recall@{k}: {recall:.2f}")
 
-        print(f"Range: {start}-{end} | IoU: {result:.4f}")
+        assert isclose(recall, expected_recall)
+        assert 0 <= recall <= 1
 
-        assert isclose(result, expected_iou)
-        assert 0 <= result <= 1
+    # Test empty retrieval results
+    retrieved.retrieved_sources = []
 
-    print("IoU calculation test: PASSED")
+    assert evaluator.recall_at_k(
+        expected, retrieved, 5
+    ) == 0.0
+
+    print("Empty retrieval test: PASSED")
+    print("Recall@K test: PASSED")
 
 
 if __name__ == "__main__":
