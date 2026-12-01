@@ -77,9 +77,9 @@ class RetrievalEvaluator:
 
         if not expected:
             raise ValueError("We need a list of answered questions")
-
         if retrieved.k <= 0:
-            raise ValueError("K cannot be less then 1")
+            raise ValueError("K cannot be less then 1")\
+
         for question in retrieved.search_results:
             if question.question_id in retrieved_questions:
                 raise ValueError("Duplicate question ID")
