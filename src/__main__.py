@@ -245,7 +245,8 @@ from .evaluator import RetrievalEvaluator
 from .models import (
     MinimalSource,
     AnsweredQuestion,
-    MinimalSearchResults
+    MinimalSearchResults,
+    StudentSearchResults
 )
 from math import isclose
 
@@ -260,56 +261,63 @@ def main() -> None:
     )
 
     source2 = MinimalSource(
-        file_path="model.py",
-        first_character_index=100,
-        last_character_index=200
-    )
-
-    source3 = MinimalSource(
         file_path="engine.py",
-        first_character_index=200,
-        last_character_index=300
+        first_character_index=0,
+        last_character_index=100
     )
 
-    expected = AnsweredQuestion(
-        question_id="test-001",
-        question="How does the engine work?",
-        answer="Test answer",
-        sources=[source1, source2, source3]
+    question1 = AnsweredQuestion(
+        question_id="q1",
+        question="Question one",
+        answer="Answer one",
+        sources=[source1]
     )
 
-    retrieved = MinimalSearchResults(
-        question_id="test-001",
-        question=expected.question,
-        retrieved_sources=[source1, source1, source3]
+    question2 = AnsweredQuestion(
+        question_id="q2",
+        question="Question two",
+        answer="Answer two",
+        sources=[source1, source2]
     )
 
-    test_cases = [
-        (1, 1 / 3),
-        (2, 1 / 3),
-        (3, 2 / 3),
-        (5, 2 / 3)
-    ]
+    question3 = AnsweredQuestion(
+        question_id="q3",
+        question="Question three",
+        answer="Answer three",
+        sources=[source2]
+    )
 
-    for k, expected_recall in test_cases:
-        recall = evaluator.recall_at_k(
-            expected, retrieved, k
-        )
+    expected = [question1, question2, question3]
 
-        print(f"Recall@{k}: {recall:.2f}")
+    result1 = MinimalSearchResults(
+        question_id="q1",
+        question=question1.question,
+        retrieved_sources=[source1]
+    )
 
-        assert isclose(recall, expected_recall)
-        assert 0 <= recall <= 1
+    result2 = MinimalSearchResults(
+        question_id="q2",
+        question=question2.question,
+        retrieved_sources=[source1]
+    )
 
-    # Test empty retrieval results
-    retrieved.retrieved_sources = []
+    result3 = MinimalSearchResults(
+        question_id="q3",
+        question=question3.question,
+        retrieved_sources=[]
+    )
 
-    assert evaluator.recall_at_k(
-        expected, retrieved, 5
-    ) == 0.0
+    retrieved = StudentSearchResults(
+        search_results=[result3, result1, result2],
+        k=5
+    )
 
-    print("Empty retrieval test: PASSED")
-    print("Recall@K test: PASSED")
+    average = evaluator.evaluate(expected, retrieved)
+
+    assert isclose(average, 0.5)
+
+    print(f"Average Recall@5: {average:.2%}")
+    print("Evaluator test: PASSED")
 
 
 if __name__ == "__main__":

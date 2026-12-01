@@ -72,13 +72,26 @@ class RetrievalEvaluator:
         retrieved: StudentSearchResults
     ) -> float:
         """Calculate the average Recall@K across all questions."""
-
         retrieved_questions: dict[str, MinimalSearchResults] = {}
+        total_recall: float = 0.0
+
         if not expected:
             raise ValueError("We need a list of answered questions")
 
         if retrieved.k <= 0:
             raise ValueError("K cannot be less then 1")
-        for key in retrieved_questions.keys():
-            if key == expected["question_id"]:
-                continue
+        for question in retrieved.search_results:
+            if question.question_id in retrieved_questions:
+                raise ValueError("Duplicate question ID")
+            retrieved_questions[question.question_id] = question
+
+        for question in expected:
+            if question.question_id not in retrieved_questions:
+                raise ValueError("Missing retrieved question")
+
+            matched_question = retrieved_questions[question.question_id]
+            recall = self.recall_at_k(question, matched_question, retrieved.k)
+            total_recall += recall
+
+        average_recall = total_recall / len(expected)
+        return average_recall
