@@ -4,20 +4,34 @@ from .chunker import DocumentChunker
 from .retrieval import BM25Retriever
 from .batch_retriever import BatchRetriever
 from .evaluator import RetrievalEvaluator
+from .index_storage import IndexStorage
+from time import perf_counter
 
 
 def main() -> None:
     vllmpath = Path("data/raw/vllm-0.10.1")
     load_answerQues = Path("datasets_public/public/AnsweredQuestions")
-    loader = DocumentsLoader(
-        vllmpath
-    )
+    storage = IndexStorage()
     evaluator = RetrievalEvaluator()
-    load_document = loader.load_documents()
-    chunks = DocumentChunker()
-    chunk = chunks.split_docs(load_document)
-    bm25 = BM25Retriever()
-    bm25.build_index(chunk)
+    start = perf_counter()
+    if storage.index_exists():
+        bm25 = storage.load_index()
+        print("Index loaded successfully")
+    else:
+        bm25 = BM25Retriever()
+        chunks = DocumentChunker()
+
+        loader = DocumentsLoader(
+            vllmpath
+        )
+        load_document = loader.load_documents()
+        chunk = chunks.split_docs(load_document)
+        bm25.build_index(chunk)
+        saved_index = storage.save_index(bm25)
+        print(f"Index saved to: {saved_index}")
+    end = perf_counter()
+    print(f"Execution time: {end - start:.2f} seconds")
+
     dataloader = DataSetLoader(load_answerQues)
     retrieve_question = BatchRetriever(bm25)
     docs_questions = dataloader.load_answered_dataset("dataset_docs_public.json")
@@ -28,7 +42,7 @@ def main() -> None:
     code_recall = evaluator.evaluate(python_code, results_code)
     print(f"Documents recall = {doc_recall:.2f}")
     print(f"Python code recall = {code_recall:.2f}")
-    
-    
+
+
 if __name__ == "__main__":
     main()

@@ -15,9 +15,11 @@ class BM25Retriever:
         self.bm25: BM25Okapi | None = None
 
     def tokenize(self, text: str) -> list[str]:
-        tokens = text.lower()
-        result = re.findall(r"[a-z0-9]+", tokens)
-        return result
+        acronym_separate = re.sub(r"([A-Z])([A-Z])([a-z])", r"\1 \2\3", text)
+        apply_camel = re.sub(r"([a-z])([A-Z])", r"\1 \2", acronym_separate)
+        tokens = apply_camel.lower()
+        result_token = re.findall(r"[a-zA-Z0-9]+", tokens)
+        return result_token
 
     def build_index(self, sources: list[Chunk]) -> None:
         if not sources:

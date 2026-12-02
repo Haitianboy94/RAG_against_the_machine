@@ -1,0 +1,33 @@
+from .retrieval import BM25Retriever
+from pathlib import Path
+import pickle
+
+
+class IndexStorage:
+
+    def __init__(
+        self, index_dir: str | Path = "data/processed"
+    ) -> None:
+        self.path_dir = Path(index_dir)
+        self.path_dir.mkdir(parents=True, exist_ok=True)
+        self.index_path = self.path_dir / "bm25_index.pkl"
+
+    def save_index(self, retriever: BM25Retriever) -> Path:
+        if retriever.bm25 is None:
+            raise ValueError("Index hasn't been built")
+        with open(self.index_path, "wb") as f:
+            pickle.dump(retriever, f)
+        return self.index_path
+
+    def load_index(self) -> BM25Retriever:
+        if not self.index_path.is_file():
+            raise FileNotFoundError("File doesn't exist")
+        with open(self.index_path, "rb") as f:
+            restored_obj = pickle.load(f)
+            if not (isinstance(restored_obj,
+                    BM25Retriever) and restored_obj.bm25 is not None):
+                raise ValueError("Error restoring the object")
+        return restored_obj
+
+    def index_exists(self) -> bool:
+        return self.index_path.is_file()
