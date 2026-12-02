@@ -1,5 +1,6 @@
 from .models import Chunk
 from rank_bm25 import BM25Okapi
+import re
 
 
 class BM25Retriever:
@@ -14,8 +15,9 @@ class BM25Retriever:
         self.bm25: BM25Okapi | None = None
 
     def tokenize(self, text: str) -> list[str]:
-        tokens = text.lower().split()
-        return tokens
+        tokens = text.lower()
+        result = re.findall(r"[a-z0-9]+", tokens)
+        return result
 
     def build_index(self, sources: list[Chunk]) -> None:
         if not sources:

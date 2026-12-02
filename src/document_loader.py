@@ -7,7 +7,7 @@ from .models import UnansweredQuestion, AnsweredQuestion
 
 
 class DocumentsLoader:
-    def __init__(self, doc_path: str) -> None:
+    def __init__(self, doc_path: str | Path) -> None:
         """This class is to load a Directory"""
         self.doc_path = doc_path
         if not (os.path.isdir(doc_path)):
@@ -57,11 +57,23 @@ class DataSetLoader:
             raise ValueError("No questions has been found")
         return lst_questions
 
-    def load_answered_dataset(self) -> list[AnsweredQuestion]:
-        """Load and validate answered questions and their reference sources."""
-        lst_answer: list[AnsweredQuestion] = []
+    def load_answered_dataset(self,
+                              filename: str | None = None
+                              ) -> list[AnsweredQuestion]:
 
-        for path in self.dataset_path.glob("*.json"):
+        """Load and validate answered questions and their reference sources."""
+        paths: list[Path] = []
+        lst_answer: list[AnsweredQuestion] = []
+        if filename is None:
+            paths = list(self.dataset_path.glob("*.json"))
+    
+        else:
+            pathh = self.dataset_path / filename
+            if not pathh.is_file():
+                raise FileNotFoundError(f"Dataset file not found: {pathh}")
+            paths.append(pathh)
+
+        for path in paths:
             with open(path, "r", encoding="utf-8") as f:
                 data = json.load(f)
                 for item in data["rag_questions"]:
