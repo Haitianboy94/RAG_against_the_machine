@@ -19,4 +19,3 @@ class ResultsExporter:
         with open(file_path, "w", encoding="utf-8") as f:
             f.write(results.model_dump_json(indent=4))
         return file_path
-

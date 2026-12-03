@@ -3,6 +3,9 @@ name = "RAG"
 version = "0.1.0"
 requires-python = ">=3.12"
 description = "42 project RAG against the machine by rulouis"
+dependencies = [
+    "transformers>=5.23.0",
+]
 [dependency-groups]
 dev = [
     "fire>=0.7.1",
