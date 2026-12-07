@@ -47,12 +47,18 @@ class BM25Retriever:
         if not query.strip():
             raise ValueError("Query cannot be empty")
 
-        if top_k <= 0:
-            raise ValueError("The top_k have to be greater then 0")
+        if top_k < 0:
+            raise ValueError("Top_k cannot be negative")
+        if top_k == 0:
+            return []
 
         tokenized_query = self.tokenize(query)
+        if not tokenized_query:
+            return []
+
         scores = self.bm25.get_scores(tokenized_query)
         ranked_indices = scores.argsort()[::-1][:top_k]
         for index in ranked_indices:
-            result.append(self.sources[index])
+            if scores[index] > 0:
+                result.append(self.sources[index])
         return result

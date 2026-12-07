@@ -46,7 +46,7 @@ class RAGCLI:
     ) -> None:
         """Retrieve and display the top-k relevant sources."""
         if not query.strip():
-            raise ValueError("Query connot be empty")
+            raise ValueError("Query cannot be empty")
         if k < 0:
             raise ValueError("K cannot be less than 0")
         if k == 0:
@@ -55,9 +55,9 @@ class RAGCLI:
         
         storage = IndexStorage(index_directory)
         retriever = storage.load_index()
-        search_for = retriever.search(query, k)
+        sources = retriever.search(query, k)
         adapter = TypeAdapter(list[MinimalSource])
-        json_data = adapter.dump_json(search_for, indent=4)
+        json_data = adapter.dump_json(sources, indent=4)
         print(json_data.decode("utf-8"))
         
         
