@@ -2,6 +2,8 @@ from .document_loader import DocumentsLoader
 from .chunker import DocumentChunker
 from .retrieval import BM25Retriever
 from .index_storage import IndexStorage
+from pydantic import TypeAdapter
+from .models import MinimalSource
 
 
 class RAGCLI:
@@ -39,9 +41,26 @@ class RAGCLI:
     def search(
         self,
         query: str,
-        k: int = 5
+        k: int = 5,
+        index_directory: str = "data/processed"
     ) -> None:
-        ...
+        """Retrieve and display the top-k relevant sources."""
+        if not query.strip():
+            raise ValueError("Query connot be empty")
+        if k < 0:
+            raise ValueError("K cannot be less than 0")
+        if k == 0:
+            print("[]")
+            return
+        
+        storage = IndexStorage(index_directory)
+        retriever = storage.load_index()
+        search_for = retriever.search(query, k)
+        adapter = TypeAdapter(list[MinimalSource])
+        json_data = adapter.dump_json(search_for, indent=4)
+        print(json_data.decode("utf-8"))
+        
+        
 
     def search_dataset(
         self,
