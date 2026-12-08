@@ -43,8 +43,8 @@ class BatchRetriever:
         if not questions:
             raise ValueError("At least one question is required")
 
-        if top_k <= 0:
-            raise ValueError("top_k must be greater than 0")
+        if top_k < 0:
+            raise ValueError("top_k cannot be negative")
 
         mini_search_result: list[MinimalSearchResults] = []
         for question in tqdm(questions, desc="Retrieving sources"):

@@ -1,14 +1,21 @@
-from .document_loader import DocumentsLoader
+from .document_loader import DocumentsLoader, DataSetLoader
 from .chunker import DocumentChunker
 from .retrieval import BM25Retriever
 from .index_storage import IndexStorage
 from pydantic import TypeAdapter
 from .models import MinimalSource
+from .batch_retriever import BatchRetriever
+from pathlib import Path
+from .results_storage import ResultsStorage
+from .rag_pipeline import RAGPipeline
+from .token_manager import TokenManager
+from .context_builder import ContextBuilder
+from .prompt_builder import PromptBuilder
+from .answer_generator import AnswerGenerator
 
 
 class RAGCLI:
     """Expose RAG operations through a command-line interface."""
-
     def index(
         self,
         max_chunk_size: int = 2000,
@@ -52,37 +59,91 @@ class RAGCLI:
         if k == 0:
             print("[]")
             return
-        
+
         storage = IndexStorage(index_directory)
         retriever = storage.load_index()
         sources = retriever.search(query, k)
         adapter = TypeAdapter(list[MinimalSource])
         json_data = adapter.dump_json(sources, indent=4)
         print(json_data.decode("utf-8"))
-        
-        
 
     def search_dataset(
         self,
         dataset_path: str,
         save_directory: str,
+        index_directory: str = "data/processed",
         k: int = 5
     ) -> None:
-        ...
+        """Retrieve and save search results for a dataset."""
+        if k < 0:
+            raise ValueError("K cannot be negative")
+
+        storage = IndexStorage(index_directory)
+        retriever = storage.load_index()
+
+        path = Path(dataset_path)
+        loader = DataSetLoader(path.parent)
+        questions = loader.load_dataset(path.name)
+
+        batch_retriever = BatchRetriever(retriever)
+        results = batch_retriever.retrieve_all(questions, k)
+
+        output_path = Path(save_directory) / path.name
+        result_storage = ResultsStorage()
+        saved_result = result_storage.save_search_results(results, output_path)
+
+        print(
+              f"\033[92mCompleted successfully! "
+              f"Search results saved to {saved_result}\033[0m"
+             )
 
     def answer(
         self,
         query: str,
+        index_directory: str = "data/processed",
         k: int = 5
     ) -> None:
-        ...
+        """Generate a grounded answer to a single question."""
+        if not query.strip():
+            raise ValueError("Query cannot be empty")
+
+        if k < 0:
+            raise ValueError("K cannot be negative")
+
+        if k == 0:
+            print("No relevant information was found.")
+            return
+
+        storage = IndexStorage(index_directory)
+        retriever = storage.load_index()
+        token_manager = TokenManager()
+        context_builder = ContextBuilder()
+        prompt_builder = PromptBuilder(token_manager, 2000)
+        answer_generator = AnswerGenerator(token_manager, 256)
+
+        rag_pipeline = RAGPipeline(
+            retriever,
+            context_builder,
+            prompt_builder,
+            answer_generator
+        )
+
+        answer = rag_pipeline.answer(query, k)
+        print(f"\033[92mAnswer generated\033[0m: {answer}")
 
     def answer_dataset(
         self,
         student_search_results_path: str,
-        save_directory: str
+        save_directory: str,
     ) -> None:
-        ...
+        """Generate and save answers from existing search results."""
+        result_storage = ResultsStorage()
+        load_result = result_storage.load_search_results(
+            student_search_results_path
+            )
+        
+        save_result = result_storage.save_search_results(load_result)
+        
 
     def evaluate(
         self,

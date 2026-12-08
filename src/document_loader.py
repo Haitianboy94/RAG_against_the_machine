@@ -41,10 +41,23 @@ class DataSetLoader:
                                     "not exist in your work environment"
                                     )
 
-    def load_dataset(self) -> list[UnansweredQuestion]:
+    def load_dataset(self, filename: str | None = None
+                     ) -> list[UnansweredQuestion]:
+        """Load questions from a specific JSON file or all dataset files."""
+        paths: list[Path] = []
         lst_questions: list[UnansweredQuestion] = []
 
-        for pth in self.dataset_path.glob("*.json"):
+        if filename is None:
+            paths = list(self.dataset_path.glob("*.json"))
+        else:
+            path = self.dataset_path / filename
+
+            if not path.is_file():
+                raise FileNotFoundError(f"Dataset file not found: {path}")
+
+            paths.append(path)
+
+        for pth in paths:
             with open(pth, "r", encoding="utf-8") as f:
                 data = json.load(f)
                 for item in data["rag_questions"]:
@@ -53,8 +66,9 @@ class DataSetLoader:
                         question=item["question"]
                         )
                     )
-        if not any(lst_questions):
-            raise ValueError("No questions has been found")
+        if not lst_questions:
+            raise ValueError("No questions found")
+        
         return lst_questions
 
     def load_answered_dataset(self,
