@@ -1,17 +1,19 @@
 from .document_loader import DocumentsLoader, DataSetLoader
+from .batch_answer_generator import BatchAnswerGenerator
+from .answer_generator import AnswerGenerator
+from .batch_retriever import BatchRetriever
+from .context_builder import ContextBuilder
+from .results_storage import ResultsStorage
+from .evaluator import RetrievalEvaluator
+from .prompt_builder import PromptBuilder
+from .token_manager import TokenManager
+from .index_storage import IndexStorage
+from .rag_pipeline import RAGPipeline
 from .chunker import DocumentChunker
 from .retrieval import BM25Retriever
-from .index_storage import IndexStorage
-from pydantic import TypeAdapter
 from .models import MinimalSource
-from .batch_retriever import BatchRetriever
+from pydantic import TypeAdapter
 from pathlib import Path
-from .results_storage import ResultsStorage
-from .rag_pipeline import RAGPipeline
-from .token_manager import TokenManager
-from .context_builder import ContextBuilder
-from .prompt_builder import PromptBuilder
-from .answer_generator import AnswerGenerator
 
 
 class RAGCLI:
@@ -138,16 +140,49 @@ class RAGCLI:
     ) -> None:
         """Generate and save answers from existing search results."""
         result_storage = ResultsStorage()
-        load_result = result_storage.load_search_results(
-            student_search_results_path
+        search_result = result_storage.load_search_results(
+                    student_search_results_path
+                    )
+
+        context_builder = ContextBuilder()
+        token_manager = TokenManager()
+        prompt_builder = PromptBuilder(token_manager, 2000)
+        answer_generator = AnswerGenerator(token_manager, 256)
+        batch_generator = BatchAnswerGenerator(
+            context_builder,
+            prompt_builder,
+            answer_generator
+        )
+
+        answers = batch_generator.generate_all(search_result)
+
+        path = Path(student_search_results_path)
+        output_path = Path(save_directory) / path.name
+
+        result_storage.save_answers(
+            answers,
+            output_path
             )
-        
-        save_result = result_storage.save_search_results(load_result)
-        
+
+        print(f"\033[92mResult successfully saved in\033[0m: {output_path}")
 
     def evaluate(
         self,
         student_search_results_path: str,
         dataset_path: str
     ) -> None:
-        ...
+        """Evaluate retrieval results against reference sources."""
+        storage = ResultsStorage()
+        search_result = storage.load_search_results(
+            student_search_results_path
+            )
+
+        path = Path(dataset_path)
+        data_loader = DataSetLoader(path.parent)
+        reference_questions = data_loader.load_answered_dataset(path.name)
+        evaluator = RetrievalEvaluator()
+        average_recall = evaluator.evaluate(reference_questions,
+                                            search_result
+                                            )
+
+        print(f"\033[92mRecall@{search_result.k}:\033[0m {average_recall:4f}")

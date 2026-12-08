@@ -37,9 +37,11 @@ class RetrievalEvaluator:
         expected: MinimalSource,
         retrieved: MinimalSource
     ) -> bool:
-        
-        if (expected.file_path == retrieved.file_path and
-            self.calculate_iou(expected, retrieved) >= self.iou_threshold):
+
+        if (
+            expected.file_path == retrieved.file_path and
+            self.calculate_iou(expected, retrieved) >= self.iou_threshold
+             ):
             return True
         return False
 
@@ -53,8 +55,10 @@ class RetrievalEvaluator:
         counter = 0
         if expected.question_id != retrieved.question_id:
             raise ValueError("Question ID doesn't match")
-        if k <= 0:
-            raise ValueError("K cannot be less then 1")
+
+        if k < 0:
+            raise ValueError("K cannot be negative")
+
         if not expected.sources:
             raise ValueError("Empty sources")
 
@@ -77,8 +81,8 @@ class RetrievalEvaluator:
 
         if not expected:
             raise ValueError("We need a list of answered questions")
-        if retrieved.k <= 0:
-            raise ValueError("K cannot be less then 1")\
+        if retrieved.k < 0:
+            raise ValueError("K cannot be negative")
 
         for question in retrieved.search_results:
             if question.question_id in retrieved_questions:
