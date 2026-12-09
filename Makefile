@@ -10,25 +10,22 @@ unzip:
 	done
 	@echo "All ZIP files extracted successfully!"
 
-install: unzip
+install:
 	uv sync
 
 run:
-	uv run python3 -m src
+	uv run python -m src $(ARGS)
 
 debug:
-	uv run python -m pdb -m src
+	uv run python -m pdb -m src $(ARGS)
 
 clean:
-	find . -type d -name "__pycache__" -exec rm -rf {} +
+	find src -type d -name "__pycache__" -exec rm -rf {} +
 	rm -rf .mypy_cache
-	rm -rf .venv
-	rm -rf data/processed/*
-	rm -rf data/output/*
-	rm -rf data/raw
+	rm -rf .pytest_cache
 
 lint:
-	flake8 --exclude=.venv .
+	flake8 --exclude=.venv,vllm-0.10.1,data,datasets_public .
 	python3 -m mypy . \
 		--warn-return-any \
 		--warn-unused-ignores \
@@ -36,11 +33,11 @@ lint:
 		--disallow-untyped-defs \
 		--check-untyped-defs \
 		--explicit-package-bases \
-		--exclude '^(venv|\.venv|env)/'
+		--exclude '^(venv|\.venv|env|vllm-0\.10\.1|data|datasets_public)/'
 
 lint-strict:
 	flake8 --exclude=.venv .
 	python3 -m mypy . \
 		--strict \
 		--explicit-package-bases \
-		--exclude '^(venv|\.venv|env)/'
+		--exclude '^(venv|\.venv|env|vllm-0\.10\.1|data|datasets_public)/'

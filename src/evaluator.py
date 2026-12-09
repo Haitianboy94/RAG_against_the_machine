@@ -84,17 +84,27 @@ class RetrievalEvaluator:
         if retrieved.k < 0:
             raise ValueError("K cannot be negative")
 
-        for question in retrieved.search_results:
-            if question.question_id in retrieved_questions:
+        for retrieved_question in retrieved.search_results:
+            if retrieved_question.question_id in retrieved_questions:
                 raise ValueError("Duplicate question ID")
-            retrieved_questions[question.question_id] = question
+            retrieved_questions[
+                retrieved_question.question_id
+                ] = retrieved_question
 
-        for question in expected:
-            if question.question_id not in retrieved_questions:
+        for expected_question in expected:
+            if expected_question.question_id not in retrieved_questions:
                 raise ValueError("Missing retrieved question")
 
-            matched_question = retrieved_questions[question.question_id]
-            recall = self.recall_at_k(question, matched_question, retrieved.k)
+            matched_question = retrieved_questions[
+                expected_question.question_id
+                ]
+
+            recall = self.recall_at_k(
+                expected_question,
+                matched_question,
+                retrieved.k
+                )
+
             total_recall += recall
 
         average_recall = total_recall / len(expected)

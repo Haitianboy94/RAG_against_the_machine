@@ -1,7 +1,5 @@
 from transformers import AutoModelForCausalLM
 from .token_manager import TokenManager
-import torch
-from accelerate import Accelerator
 
 
 class AnswerGenerator:
@@ -17,6 +15,9 @@ class AnswerGenerator:
 
         self.tokenizer = token_manager.tokenizer
         self.model_name = token_manager.model_name
+        if self.model_name is None:
+            raise ValueError("Model name is required")
+
         self.model = AutoModelForCausalLM.from_pretrained(self.model_name,
                                                           device_map="auto"
                                                           )
@@ -46,7 +47,8 @@ class AnswerGenerator:
                             )
         inputs = inputs.to(self.model.device)
 
-        output_ids = self.model.generate(**inputs,
+        output_ids = self.model.generate(  # type: ignore[misc]
+                                         **inputs,
                                          max_new_tokens=self.max_new_tokens,
                                          do_sample=False
                                          )
@@ -56,5 +58,8 @@ class AnswerGenerator:
         decoded_answer = self.tokenizer.decode(generated_tokens,
                                                skip_special_tokens=True
                                                )
+
+        if not isinstance(decoded_answer, str):
+            raise ValueError("Decoded answer must be a string")
 
         return decoded_answer.strip()

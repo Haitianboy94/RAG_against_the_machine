@@ -7,4 +7,8 @@ data/output/*
 data/raw/vllm-0.10.1
 vllm-0.10.1
 results
-data/processed_test
+moulinette
+moulinette-fedora
+moulinette-ubuntu
+moulinette.zip
+.mypy_cache

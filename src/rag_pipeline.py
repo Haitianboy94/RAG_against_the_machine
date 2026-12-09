@@ -2,7 +2,7 @@ from .retrieval import BM25Retriever
 from .context_builder import ContextBuilder
 from .prompt_builder import PromptBuilder
 from .answer_generator import AnswerGenerator
-from .models import MinimalSource
+from .models import Chunk
 
 
 class RAGPipeline:
@@ -21,7 +21,7 @@ class RAGPipeline:
         self.prompt_builder = prompt_builder
         self.answer_generator = answer_generator
 
-    def search(self, question: str, k: int = 5) -> list[MinimalSource]:
+    def search(self, question: str, k: int = 5) -> list[Chunk]:
         """Retrieve the top-k relevant sources for a question."""
 
         if not question.strip():

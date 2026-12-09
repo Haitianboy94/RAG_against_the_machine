@@ -64,7 +64,7 @@ class RAGCLI:
 
         storage = IndexStorage(index_directory)
         retriever = storage.load_index()
-        sources = retriever.search(query, k)
+        sources: list[MinimalSource] = list(retriever.search(query, k))
         adapter = TypeAdapter(list[MinimalSource])
         json_data = adapter.dump_json(sources, indent=4)
         print(json_data.decode("utf-8"))

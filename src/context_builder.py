@@ -1,5 +1,6 @@
 from .models import MinimalSource
 from pathlib import Path
+from collections.abc import Sequence
 
 
 class ContextBuilder:
@@ -29,7 +30,7 @@ class ContextBuilder:
                             source.last_character_index]
         return text
 
-    def build_context(self, sources: list[MinimalSource]) -> str:
+    def build_context(self, sources: Sequence[MinimalSource]) -> str:
         """Extract and combine multiple sources
         into a single formatted string."""
         extracted_text: list[str] = []
@@ -37,4 +38,3 @@ class ContextBuilder:
             text = self.read_source(src)
             extracted_text.append(f"Source {i}:\n{text}")
         return "\n\n".join(extracted_text)
-

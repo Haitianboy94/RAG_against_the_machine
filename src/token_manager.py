@@ -7,10 +7,9 @@ class TokenManager:
     """Manage token counting and text truncation."""
     def __init__(self, model_name: str | None = None) -> None:
         load_dotenv()
-        self.model_name = model_name or os.getenv("MODEL_NAME")
-        if not self.model_name:
-            raise ValueError("A model_name must be provided "
-                             "or set in the MODEL_NAME env variable.")
+        self.model_name = (
+            model_name or os.getenv("MODEL_NAME") or "Qwen/Qwen3-0.6B"
+        )
         self.tokenizer = AutoTokenizer.from_pretrained(self.model_name)
 
     def count_tokens(self, text: str) -> int:
@@ -30,4 +29,7 @@ class TokenManager:
             return text
         truncated_tokens = token_ids[:max_tokens]
         decoded_text = self.tokenizer.decode(truncated_tokens)
+        if not isinstance(decoded_text, str):
+            raise ValueError("Decoded text must be a string")
+
         return decoded_text

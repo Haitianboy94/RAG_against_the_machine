@@ -37,17 +37,20 @@ class PromptBuilder:
             raise ValueError("Insufficient token budget")
 
         contxt_budget = self.max_input_tokens - base_tokens
-        truncate_context: str = self.token_manager.truncate_text(context,
-                                                                 contxt_budget
-                                                                 )
+        truncate_context: str = self.token_manager.truncate_text(
+            context,
+            contxt_budget
+        )
 
         final_prompt = self.format_prompt(question, truncate_context)
         final_tokens = self.token_manager.count_tokens(final_prompt)
         while final_tokens > self.max_input_tokens:
             contxt_budget -= 1
-            truncated_context = self.token_manager.truncate_text(context,
-                                                                 contxt_budget)
-            
+            truncated_context: str = self.token_manager.truncate_text(
+                context,
+                contxt_budget
+            )
+
             final_prompt = self.format_prompt(question, truncated_context)
             final_tokens = self.token_manager.count_tokens(final_prompt)
 
