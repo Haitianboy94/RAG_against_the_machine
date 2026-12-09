@@ -3,8 +3,8 @@
 __pycache__
 /datasets_public/
 test.py
-data/output/*json
+data/output/*
 data/raw/vllm-0.10.1
 vllm-0.10.1
 results
-data/processed
+data/processed_test

@@ -17,7 +17,7 @@ class DocumentsLoader:
         """This methode load a directory and return a langchain Documents
             targetting these files: **/*.py", "**/*.md", "**/*.txt"""
         self.loader = DirectoryLoader(
-            path=self.doc_path,
+            path=str(self.doc_path),
             glob=["**/*.py", "**/*.md", "**/*.txt"],
             loader_cls=TextLoader
         )
@@ -60,15 +60,23 @@ class DataSetLoader:
         for pth in paths:
             with open(pth, "r", encoding="utf-8") as f:
                 data = json.load(f)
+                if not isinstance(data, dict):
+                    raise ValueError("Pass a valid dictionary to continue")
+
+                if "rag_questions" not in data:
+                    raise ValueError("Missing rag_questions key")
+
+                if not isinstance(data["rag_questions"], list):
+                    raise ValueError("Rag questions must be a list")
+
                 for item in data["rag_questions"]:
-                    lst_questions.append(UnansweredQuestion(
-                        question_id=item["question_id"],
-                        question=item["question"]
+                    lst_questions.append(
+                        UnansweredQuestion.model_validate(item)
                         )
-                    )
+
         if not lst_questions:
             raise ValueError("No questions found")
-        
+
         return lst_questions
 
     def load_answered_dataset(self,
@@ -80,7 +88,7 @@ class DataSetLoader:
         lst_answer: list[AnsweredQuestion] = []
         if filename is None:
             paths = list(self.dataset_path.glob("*.json"))
-    
+
         else:
             pathh = self.dataset_path / filename
             if not pathh.is_file():
@@ -90,7 +98,19 @@ class DataSetLoader:
         for path in paths:
             with open(path, "r", encoding="utf-8") as f:
                 data = json.load(f)
+                if not isinstance(data, dict):
+                    raise ValueError("Pass a valide dictionary to continue")
+
+                if "rag_questions" not in data:
+                    raise ValueError("Missing rag_questions key")
+
+                if not isinstance(data["rag_questions"], list):
+                    raise ValueError("Rag questions must be a list")
+
                 for item in data["rag_questions"]:
                     lst_answer.append(AnsweredQuestion.model_validate(item))
+
+        if not lst_answer:
+            raise ValueError("No answer found")
 
         return lst_answer

@@ -21,7 +21,7 @@ class IndexStorage:
 
     def load_index(self) -> BM25Retriever:
         if not self.index_path.is_file():
-            raise FileNotFoundError("File doesn't exist")
+            raise FileNotFoundError(f"Index file not found: {self.index_path}")
         with open(self.index_path, "rb") as f:
             restored_obj = pickle.load(f)
             if not (isinstance(restored_obj,

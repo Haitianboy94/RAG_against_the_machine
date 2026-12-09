@@ -1,14 +1,13 @@
 from pydantic import BaseModel, Field, model_validator
 from typing import List, Self
 import uuid
-from pathlib import Path
 
 
 class MinimalSource(BaseModel):
     """Basemodel clase to validate data, contain chunks of informations"""
     first_character_index: int = Field(ge=0)
     last_character_index: int = Field(ge=0)
-    file_path: str | Path = Field(min_length=1)
+    file_path: str = Field(min_length=1)
 
     @model_validator(mode="after")
     def last_after_first(self) -> Self:
@@ -61,11 +60,11 @@ class MinimalAnswer(MinimalSearchResults):
 class StudentSearchResults(BaseModel):
     """The StudentSearchResults models represent search results"""
     search_results: List[MinimalSearchResults]
-    k: int
+    k: int = Field(ge=0)
 
 
 class StudentSearchResultsAndAnswer(BaseModel):
     """The StudentSearchResultsAndAnswer models
     represent search results with answers"""
     search_results: List[MinimalAnswer]
-    k: int
+    k: int = Field(ge=0)

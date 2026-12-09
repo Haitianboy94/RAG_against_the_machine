@@ -26,7 +26,7 @@ class ResultsStorage:
         """Load and validate search results from a JSON file."""
         path = Path(file_path)
         if not path.is_file():
-            raise FileNotFoundError("File path doesn't exist")
+            raise FileNotFoundError(f"File not found: {path}")
 
         json_content = path.read_text(encoding='utf-8')
         result = StudentSearchResults.model_validate_json(json_content)
@@ -52,7 +52,7 @@ class ResultsStorage:
 
         path = Path(file_path)
         if not path.is_file():
-            raise FileNotFoundError("This file path doesn't exist")
+            raise FileNotFoundError(f"File not found: {path}")
 
         answer_content = path.read_text(encoding='utf-8')
         result = StudentSearchResultsAndAnswer.model_validate_json(

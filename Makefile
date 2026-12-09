@@ -25,7 +25,7 @@ clean:
 	rm -rf .venv
 	rm -rf data/processed/*
 	rm -rf data/output/*
-	rm -rf data/raw/vllm-0.10.1
+	rm -rf data/raw
 
 lint:
 	flake8 --exclude=.venv .

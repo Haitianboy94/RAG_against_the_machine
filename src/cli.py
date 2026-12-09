@@ -80,12 +80,11 @@ class RAGCLI:
         if k < 0:
             raise ValueError("K cannot be negative")
 
-        storage = IndexStorage(index_directory)
-        retriever = storage.load_index()
-
         path = Path(dataset_path)
         loader = DataSetLoader(path.parent)
         questions = loader.load_dataset(path.name)
+        storage = IndexStorage(index_directory)
+        retriever = storage.load_index()
 
         batch_retriever = BatchRetriever(retriever)
         results = batch_retriever.retrieve_all(questions, k)
