@@ -15,6 +15,7 @@ class BM25Retriever:
         self.bm25: BM25Okapi | None = None
 
     def tokenize(self, text: str) -> list[str]:
+        """Tokenize words"""
         acronym_separate = re.sub(r"([A-Z])([A-Z])([a-z])", r"\1 \2\3", text)
         apply_camel = re.sub(r"([a-z])([A-Z])", r"\1 \2", acronym_separate)
         tokens = apply_camel.lower()
@@ -22,6 +23,7 @@ class BM25Retriever:
         return result_token
 
     def build_index(self, sources: list[Chunk]) -> None:
+        """Build the index"""
         if not sources:
             raise ValueError("At least one source document is required")
         tokenized_corpus: list[list[str]] = []
@@ -38,7 +40,7 @@ class BM25Retriever:
         query: str,
         top_k: int = 5
     ) -> list[Chunk]:
-
+        """Search relevant"""
         result: list[Chunk] = []
 
         if self.bm25 is None:

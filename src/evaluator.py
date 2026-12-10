@@ -37,7 +37,7 @@ class RetrievalEvaluator:
         expected: MinimalSource,
         retrieved: MinimalSource
     ) -> bool:
-
+        """chech if matching sources"""
         if (
             expected.file_path == retrieved.file_path and
             self.calculate_iou(expected, retrieved) >= self.iou_threshold
@@ -51,7 +51,7 @@ class RetrievalEvaluator:
         retrieved: MinimalSearchResults,
         k: int = 5
     ) -> float:
-
+        """Recall calculation"""
         counter = 0
         if expected.question_id != retrieved.question_id:
             raise ValueError("Question ID doesn't match")

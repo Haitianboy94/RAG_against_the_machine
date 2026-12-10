@@ -4,7 +4,7 @@ import pickle
 
 
 class IndexStorage:
-
+    """Save and load the .pkl file"""
     def __init__(
         self, index_dir: str | Path = "data/processed"
     ) -> None:
@@ -13,6 +13,7 @@ class IndexStorage:
         self.index_path = self.path_dir / "bm25_index.pkl"
 
     def save_index(self, retriever: BM25Retriever) -> Path:
+        """Save the index in a .pkl file"""
         if retriever.bm25 is None:
             raise ValueError("Index hasn't been built")
         with open(self.index_path, "wb") as f:
@@ -20,6 +21,7 @@ class IndexStorage:
         return self.index_path
 
     def load_index(self) -> BM25Retriever:
+        """Load the index"""
         if not self.index_path.is_file():
             raise FileNotFoundError(f"Index file not found: {self.index_path}")
         with open(self.index_path, "rb") as f:
@@ -30,4 +32,5 @@ class IndexStorage:
         return restored_obj
 
     def index_exists(self) -> bool:
+        """Check if it exist"""
         return self.index_path.is_file()

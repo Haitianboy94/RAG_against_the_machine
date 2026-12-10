@@ -62,7 +62,7 @@ The project uses `uv` for dependency management and reproducible Python environm
 
 ### Environment configuration
 
-Before running answer generation, create a `.env` file in the root directory of the project.
+If you want to use an other model, create a `.env` file in the root directory of the project.
 
 ```bash
 touch .env
@@ -71,7 +71,7 @@ touch .env
 Add the following environment variable:
 
 ```env
-MODEL_NAME=Qwen/Qwen3-0.6B
+MODEL_NAME= 'The model name'
 ```
 
 The `TokenManager` reads the `MODEL_NAME` environment variable to determine which tokenizer and language model should be loaded.
