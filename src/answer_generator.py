@@ -47,7 +47,7 @@ class AnswerGenerator:
                             )
         inputs = inputs.to(self.model.device)
 
-        output_ids = self.model.generate(  # type: ignore[misc]
+        output_ids = self.model.generate(
                                          **inputs,
                                          max_new_tokens=self.max_new_tokens,
                                          do_sample=False

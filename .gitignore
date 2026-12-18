@@ -2,13 +2,6 @@
 .venv
 __pycache__
 /datasets_public/
-test.py
-data/output/*
 data/raw/vllm-0.10.1
-vllm-0.10.1
-results
-moulinette
-moulinette-fedora
-moulinette-ubuntu
-moulinette.zip
 .mypy_cache
+.vscode

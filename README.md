@@ -62,7 +62,7 @@ The project uses `uv` for dependency management and reproducible Python environm
 
 ### Environment configuration
 
-If you want to use an other model, create a `.env` file in the root directory of the project.
+The `.env` file is optional. To use a different compatible model, create a `.env` file in the root directory of the project.
 
 ```bash
 touch .env
@@ -71,7 +71,7 @@ touch .env
 Add the following environment variable:
 
 ```env
-MODEL_NAME= 'The model name'
+MODEL_NAME=Qwen/Qwen3-0.6B
 ```
 
 The `TokenManager` reads the `MODEL_NAME` environment variable to determine which tokenizer and language model should be loaded.
@@ -127,7 +127,7 @@ The expected project organization is:
 │   └── output/
 │       ├── search_results/
 │       └── search_results_and_answer/
-├── .env
+├── .env (optional)
 ├── .gitignore
 ├── Makefile
 ├── README.md
@@ -135,7 +135,7 @@ The expected project organization is:
 └── uv.lock
 ```
 
-Generated indexes, datasets, model weights, virtual environments and generated outputs should not be committed to the repository.
+Generated indexes, datasets, model weights, virtual environments, generated outputs and corrector-only examination resources should not be committed to the repository.
 
 ## System Architecture
 
@@ -214,7 +214,7 @@ Chunking is an essential stage of a RAG system.
 
 Instead of indexing entire documents, the system divides them into smaller fragments called chunks. This allows the retrieval algorithm to identify more precise and relevant sections of a document.
 
-The maximum supported chunk size is 2,000 characters.
+The default and maximum supported chunk size is 2,000 characters, with a default overlap of 50 characters.
 
 ### Markdown and text documents
 
@@ -226,7 +226,7 @@ Chunk overlap helps preserve information that might otherwise be lost between tw
 
 ### Python source code
 
-Python source files are processed using a separate code-oriented chunking strategy.
+Python source files are processed using LangChain’s language-aware recursive character splitter (`Language.PYTHON`). This is separator-based splitting, not AST parsing.
 
 Unlike natural-language documents, Python source code contains structural elements such as functions, classes and methods.
 
@@ -292,6 +292,16 @@ Where:
 - `avgdl` represents the average document length.
 - `k1` controls term-frequency saturation.
 - `b` controls document-length normalization.
+
+### Tokenization and indexing
+
+The same lexical tokenizer is used for document indexing and queries. It splits CamelCase, snake_case and hyphenated terms, normalizes tokens to lowercase, and preserves complete compound identifiers when recognized.
+
+For example, `get_model_config` produces `get`, `model`, `config` and `get_model_config`.
+
+File paths are included alongside chunk content in the BM25 index. This makes module and directory names searchable without modifying the original chunk content or character offsets.
+
+Common question words and grammatical words, such as `what`, `which`, `how`, `the` and `does`, are filtered out. This reduces unnecessary scoring work and can improve ranking.
 
 ### Retrieval process
 
@@ -436,7 +446,7 @@ Generate an answer using retrieved information:
 uv run python -m src answer "What is PagedAttention?" --k 5
 ```
 
-Make sure the `MODEL_NAME` environment variable is configured in the `.env` file before executing this command.
+No `.env` file is required when using the default model.
 
 ### 5. Generate answers for a dataset
 
@@ -489,34 +499,62 @@ A retrieved source is considered a match when:
 
 The final score is calculated by averaging the recall scores across the evaluated questions.
 
-### Official Moulinette results
-
-The retrieval system was evaluated using the official 42 Moulinette and the public evaluation datasets.
+### Final public dataset results
 
 | Metric | Documentation | Python source code |
 |---|---:|---:|
-| Number of questions | 100 | 99 |
-| Recall@1 | 57.00% | 25.25% |
-| Recall@3 | 74.00% | 49.49% |
-| Recall@5 | 83.00% | 57.58% |
-| Required Recall@5 | 80.00% | 50.00% |
-| Evaluation result | PASS | PASS |
+| Questions | 100 | 99 |
+| Recall@5 | 84.00% | 79.80% |
 
-Both datasets exceed the mandatory retrieval thresholds.
+These scores were obtained using the local retrieval evaluator.
 
-The documentation dataset exceeds its required threshold by 3 percentage points, while the Python source code dataset exceeds its required threshold by approximately 7.58 percentage points.
+### Private retrieval examination
 
-The locally implemented retrieval evaluator produced scores consistent with the official Moulinette.
+The final implementation passed all four tests of the official retrieval examination.
 
-### Execution performance
+| Metric | Documentation | Python source code |
+|---|---:|---:|
+| Questions | 100 | 100 |
+| Recall@1 | 56% | 49% |
+| Recall@3 | 78% | 67% |
+| Recall@5 | 81% | 76% |
+| Recall@10 | 86% | 80% |
+| Required Recall@5 | 80% | 50% |
+| Result | PASS | PASS |
 
-During local development, batch retrieval for the 99 Python source code questions completed in approximately six seconds.
+| Performance test | Measured | Limit | Result |
+|---|---:|---:|---|
+| Indexing | 18 s | 300 s | PASS |
+| Warm retrieval (200 questions) | 21 s | 90 s | PASS |
 
-Answer generation is more computationally expensive than lexical retrieval because it requires language model inference.
+Documentation retrieval took 11 seconds and code retrieval took 10 seconds, for approximately 9.52 questions per second overall.
 
-A local CPU-based test generated answers for three questions in approximately three minutes and twelve seconds, averaging around 64 seconds per question.
+### Retrieval optimization experiments
 
-These measurements depend on the hardware, document collection, context length and model configuration.
+The following changes were evaluated incrementally on the public datasets, using 2,000-character chunks and 50-character overlap.
+
+| Configuration | Documentation Recall@5 | Code Recall@5 |
+|---|---:|---:|
+| Original BM25 | 83.00% | 57.58% |
+| + Complete identifiers | 83.00% | 63.64% |
+| + File path indexing | 82.00% | 73.74% |
+| + Stop word filtering | 84.00% | 79.80% |
+
+The final configuration improved private documentation recall from 78% to 81% and private code recall from 44% to 76%. Warm retrieval time decreased from 34 to 21 seconds (approximately 38.2%). Indexing time increased from 16 to 18 seconds.
+
+### Answer generation and robustness
+
+Three questions with valid retrieved sources were selected for manual answer evaluation using the default Qwen/Qwen3-0.6B model. Two answers were judged satisfactory, meeting the required two-out-of-three criterion. The third answer contained an incorrect explanation of NCCL, illustrating the limitations of the generation model.
+
+| Check | Result |
+|---|---|
+| Private retrieval examination | PASS (4/4) |
+| Manual answer examination | PASS (2/3) |
+| Edge case examination | PASS |
+| Flake8 | PASS |
+| Mypy | PASS |
+
+An earlier local CPU-based test generated three answers in approximately 3 minutes and 12 seconds. Performance depends on hardware, context length and model configuration.
 
 ### Limitations
 
@@ -538,6 +576,23 @@ Potential future improvements include semantic embeddings, hybrid retrieval, rer
 Each major responsibility is implemented in a separate class.
 
 This approach improves maintainability, readability and testability while reducing unnecessary dependencies between components.
+
+### Chunk size and overlap
+
+Before the final tokenizer optimizations, several chunk sizes were compared on the public datasets with an overlap of 50 characters.
+
+| Chunk size (characters) | Documentation Recall@5 | Code Recall@5 |
+|---|---:|---:|
+| 2000 | 83.00% | 57.58% |
+| 1500 | 79.00% | 62.63% |
+| 1000 | 80.00% | 64.65% |
+| 750 | 82.00% | 61.62% |
+
+Increasing overlap to 200 at a chunk size of 2,000 did not improve the measured recall. The final implementation retains 2,000 characters and 50 characters of overlap. Smaller chunks may improve precision but lose surrounding context; larger chunks can introduce unrelated terms. The final configuration meets both mandatory retrieval thresholds.
+
+### Lexical ranking trade-offs
+
+Preserving compound identifiers supports exact technical matches. Indexing file paths provides additional lexical context, although repeated directory names can introduce irrelevant matches. Stop word filtering reduces common terms but can remove useful distinctions in some queries. The default BM25 parameters were retained.
 
 ### Persistent index
 
@@ -561,7 +616,7 @@ This avoids unnecessarily coupling the implementation to a single directory layo
 
 ### Environment variables
 
-The language model name is configured through the `.env` file instead of being hardcoded throughout the application.
+The language model name can be configured through an optional `.env` file. When no override is provided, the system defaults to `Qwen/Qwen3-0.6B`.
 
 This makes model configuration easier while preserving compatibility with the required Qwen3 model.
 
@@ -604,7 +659,7 @@ Finding relevant information in technical documentation and Python source code r
 
 The retrieval pipeline was progressively refined through repeated testing, query processing adjustments and result filtering.
 
-The improvements allowed both public datasets to exceed the mandatory Recall@5 thresholds.
+Preserving complete identifiers, indexing file paths and filtering common words improved retrieval. The final configuration passed both private Recall@5 thresholds.
 
 ### Managing token budgets
 
@@ -626,7 +681,7 @@ Some libraries return multiple possible types, while Python's generic collection
 
 These issues were addressed through explicit type annotations, runtime type validation and compatible collection interfaces.
 
-All 18 implementation source files passed Mypy using the mandatory checking flags.
+The implementation passed the final Mypy and Flake8 checks.
 
 ### CPU-based model inference
 
@@ -642,6 +697,7 @@ The project provides a Makefile to simplify common development tasks.
 |---|---|
 | `make install` | Installs project dependencies. |
 | `make unzip` | Extracts document archives. |
+| `make index` | Builds the retrieval index with the default chunk size. |
 | `make run` | Executes the CLI. |
 | `make debug` | Executes the CLI using Python's debugger. |
 | `make clean` | Removes temporary Python caches. |
@@ -677,7 +733,6 @@ External datasets, third-party source code and virtual environments are excluded
 ### Official documentation
 
 - Python documentation: https://docs.python.org/3/
-- Python AST documentation: https://docs.python.org/3/library/ast.html
 - Pydantic documentation: https://docs.pydantic.dev/
 - LangChain documentation: https://docs.langchain.com/
 - Hugging Face Transformers: https://huggingface.co/docs/transformers/
@@ -708,6 +763,8 @@ AI assistance was used for:
 - Discussing software architecture and class responsibilities.
 - Suggesting class and method signatures.
 - Reviewing implementation attempts.
+- Suggesting targeted tokenizer code, file path indexing and stop word filtering.
+- Interpreting public retrieval experiments and private examination results.
 - Understanding Python, Pydantic and library-specific behavior.
 - Debugging errors and resolving static typing issues.
 - Preparing test cases and validating edge cases.
@@ -727,4 +784,4 @@ This project provided practical experience in building a complete Retrieval-Augm
 
 It also strengthened knowledge of Python programming, object-oriented design, information retrieval, data validation, prompt construction, token management and software testing.
 
-The system successfully exceeds the mandatory retrieval performance thresholds on both public evaluation datasets and provides a modular foundation for future improvements.
+The final system passed all four private retrieval examination tests, the manual answer examination, edge case checks and lint checks. It provides a modular foundation for future improvements without requiring semantic embeddings or external AI services.

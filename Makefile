@@ -16,6 +16,22 @@ install:
 run:
 	uv run python -m src $(ARGS)
 
+index:
+	uv run python -m src index --max_chunk_size 2000
+
+exams:
+	exams/scripts/exam_retrieval.sh \
+    --student-path . \
+    --moulinette-path ./moulinette-ubuntu
+
+edgecases:
+	bash exams/scripts/exam_edge_cases.sh --student-path .
+
+answerexam:
+	bash exams/scripts/exam_answer.sh \
+    --student-path . \
+    --moulinette-path ./moulinette-ubuntu
+
 debug:
 	uv run python -m pdb -m src $(ARGS)
 

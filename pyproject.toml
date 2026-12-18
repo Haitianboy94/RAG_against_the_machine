@@ -6,6 +6,7 @@ description = "42 project RAG against the machine by rulouis"
 dependencies = [
     "accelerate>=1.16.0",
     "fire>=0.7.1",
+    "mypy>=2.4.1",
     "torch>=2.15.0",
     "transformers>=5.23.0",
 ]

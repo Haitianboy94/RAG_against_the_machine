@@ -15,12 +15,43 @@ class BM25Retriever:
         self.bm25: BM25Okapi | None = None
 
     def tokenize(self, text: str) -> list[str]:
-        """Tokenize words"""
-        acronym_separate = re.sub(r"([A-Z])([A-Z])([a-z])", r"\1 \2\3", text)
-        apply_camel = re.sub(r"([a-z])([A-Z])", r"\1 \2", acronym_separate)
-        tokens = apply_camel.lower()
-        result_token = re.findall(r"[a-zA-Z0-9]+", tokens)
-        return result_token
+        """Tokenize words and preserve technical identifiers."""
+        identifiers = re.findall(
+            r"[a-zA-Z0-9]+(?:[_-][a-zA-Z0-9]+)+",
+            text
+        )
+
+        camel_identifiers = re.findall(
+            r"\b[A-Za-z]*[a-z][A-Z][A-Za-z0-9]*\b",
+            text
+        )
+
+        acronym_separate = re.sub(
+            r"([A-Z])([A-Z])([a-z])",
+            r"\1 \2\3",
+            text
+        )
+
+        apply_camel = re.sub(
+            r"([a-z])([A-Z])",
+            r"\1 \2",
+            acronym_separate
+        )
+
+        tokens = re.findall(r"[a-z0-9]+", apply_camel.lower())
+
+        tokens.extend(word.lower() for word in identifiers)
+        tokens.extend(word.lower() for word in camel_identifiers)
+
+        stop_words = {
+            "what", "which", "how", "why", "where", "when",
+            "is", "are", "was", "were", "the", "a", "an",
+            "does", "do", "did", "of", "to", "in", "for"
+        }
+
+        tokens = [word for word in tokens if word not in stop_words]
+
+        return tokens
 
     def build_index(self, sources: list[Chunk]) -> None:
         """Build the index"""
@@ -28,7 +59,10 @@ class BM25Retriever:
             raise ValueError("At least one source document is required")
         tokenized_corpus: list[list[str]] = []
         for source in sources:
-            src_token: list[str] = self.tokenize(source.content)
+            src_token: list[str] = self.tokenize(
+                    f"{source.file_path}\n{source.content}"
+                )
+
             tokenized_corpus.append(src_token)
         if not (any(tokenized_corpus)):
             raise ValueError("The corpus contains no tokens")
